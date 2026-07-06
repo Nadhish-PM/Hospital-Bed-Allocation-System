@@ -1,0 +1,101 @@
+{% extends 'layout.html' %}
+{% block header %}System Analytics{% endblock %}
+
+{% block content %}
+{% if not patients %}
+<div class="alert alert-info py-5 text-center">
+    <i class="fas fa-users-medical fa-3x mb-3"></i>
+    <p>Please add patients or upload an Excel file to see analysis.</p>
+</div>
+{% else %}
+<div class="row mb-4 g-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">System Insights</div>
+            <div class="card-body">
+                <p>Total Registered Patients: <strong>{{ patients|length }}</strong></p>
+                <div class="alert alert-light border small">
+                    <i class="fas fa-info-circle me-1"></i> Data-driven severity prediction is active.
+                    Optimization uses the 0/1 Knapsack algorithm for resource efficiency.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if results %}
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Resource Utilization</div>
+            <div class="card-body">
+                <canvas id="utilizationChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Algorithm Comparison (DP vs Greedy)</div>
+            <div class="card-body">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning py-4 text-center">
+    <i class="fas fa-exclamation-triangle fa-2x mb-3 text-warning"></i>
+    <p>Please run the allocation engine in the <a href="{{ url_for('allocate_page') }}">Allocate</a> tab to generate analytics.</p>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    {% if results %}
+    // Utilization Chart
+    const ctxUtil = document.getElementById('utilizationChart').getContext('2d');
+    new Chart(ctxUtil, {
+        type: 'bar',
+        data: {
+            labels: ['Beds', 'Staff'],
+            datasets: [{
+                label: 'Used',
+                data: [{{ results.used_beds }}, {{ results.used_staff }}],
+                backgroundColor: ['#2b6cb0', '#ed8936'],
+            }, {
+                label: 'Available',
+                data: [{{ resources.beds - results.used_beds }}, {{ resources.staff - results.used_staff }}],
+                backgroundColor: ['#e2e8f0', '#e2e8f0'],
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { stacked: true, beginAtZero: true }, x: { stacked: true } }
+        }
+    });
+
+    // Comparison Chart
+    const ctxComp = document.getElementById('comparisonChart').getContext('2d');
+    new Chart(ctxComp, {
+        type: 'bar',
+        data: {
+            labels: ['DP (Optimal)', 'Greedy (Heuristic)'],
+            datasets: [{
+                label: 'Total Benefit Score',
+                data: [{{ results.total_score }}, {{ greedy.total_benefit }}],
+                backgroundColor: ['#38a169', '#a0aec0'],
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+    {% endif %}
+</script>
+{% endblock %}
